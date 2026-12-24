@@ -1,6 +1,4 @@
 # Executables written by `puy build`
 dist/
-# Test results
-test-results.xml
 # Editor swap files
 *.swp

@@ -7,6 +7,13 @@ A command line tool that splits files into numbered parts of a fixed size,
 written in [Puy](https://github.com/puy-lang/puy), an Object Pascal
 implementation modeled on Delphi.
 
+## Installation
+
+Download the zip file for your computer from
+[Releases](https://github.com/tokibito/filesplit/releases) and put the
+executable in it on your `PATH`. There are builds for Linux, Windows and macOS,
+x64 and Arm64 each.
+
 ## Usage
 
 ```
@@ -44,7 +51,7 @@ join them in numeric order (`ls -v`) instead.
 ## Development
 
 Install Puy 0.2.0, the version pinned by `toolchain` in `puy.toml` and
-`PUY_VERSION` in `puy.yml`:
+`PUY_VERSION` in `puy.yml` and `release.yml`:
 
 ```
 $ curl -fsSL https://github.com/puy-lang/puy/releases/download/v0.2.0/install.sh | sh
@@ -70,7 +77,8 @@ on x64 Linux).
 | `tests/` | The tests, run by `puy test`. |
 
 GitHub Actions checks the format, runs the tests and builds the executable on
-every push.
+every push. Publishing a release on GitHub runs `release.yml`, which builds the
+executables for every platform and attaches them to the release as zip files.
 
 ## License
 

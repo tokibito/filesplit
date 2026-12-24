@@ -1,0 +1,42 @@
+name: Release
+
+on:
+  release:
+    types: [published]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    name: Build and attach zip files
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Install Puy
+        # bash (not the default `bash -e`) also sets pipefail, so a failed download fails the step
+        shell: bash
+        env:
+          # Keep in step with `toolchain` in puy.toml
+          PUY_VERSION: 0.2.0
+        run: |
+          curl -fsSL "https://github.com/puy-lang/puy/releases/download/v${PUY_VERSION}/install.sh" | sh
+          echo "$HOME/.puy/bin" >> "$GITHUB_PATH"
+      - name: run tests
+        run: |
+          puy test
+      - name: build zip files
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          for target in linux-x64 linux-arm64 windows-x64 windows-arm64 macos-x64 macos-arm64; do
+            puy build --target "$target"
+            zip -j "dist/filesplit-$TAG-$target.zip" "dist/$target"/filesplit* LICENSE README.md
+          done
+      - name: attach to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          gh release upload "$TAG" dist/*.zip --clobber --repo "$GITHUB_REPOSITORY"
