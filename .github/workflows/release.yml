@@ -19,7 +19,7 @@ jobs:
         shell: bash
         env:
           # Keep in step with `toolchain` in puy.toml
-          PUY_VERSION: 0.2.0
+          PUY_VERSION: 0.3.0
         run: |
           curl -fsSL "https://github.com/puy-lang/puy/releases/download/v${PUY_VERSION}/install.sh" | sh
           echo "$HOME/.puy/bin" >> "$GITHUB_PATH"
