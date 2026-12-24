@@ -3,8 +3,8 @@
 [![Puy](https://github.com/tokibito/filesplit/actions/workflows/puy.yml/badge.svg)](https://github.com/tokibito/filesplit/actions/workflows/puy.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-A command line tool that splits files into numbered parts of a fixed size,
-written in [Puy](https://github.com/puy-lang/puy), an Object Pascal
+A command line tool that splits files into numbered parts, by size, number of
+parts, position or lines, and joins them again. It is written in [Puy](https://github.com/puy-lang/puy), an Object Pascal
 implementation modeled on Delphi.
 
 ## Installation
@@ -17,36 +17,101 @@ x64 and Arm64 each.
 ## Usage
 
 ```
-$ filesplit -s 1000000 data.bin
-Split size: 1000000
-Target file: data.bin
-Creating data.bin.000...
-Creating data.bin.001...
-Creating data.bin.002...
+$ filesplit split -s 1MB data.bin
+data.bin: 2500000 bytes, 3 parts
+Creating data.bin.000 (1000000 bytes)
+Creating data.bin.001 (1000000 bytes)
+Creating data.bin.002 (500000 bytes)
+$ filesplit join data.bin.000 -o joined.bin
 ```
 
-| Argument | Meaning |
+| Command | Meaning |
 | --- | --- |
-| `-s SIZE`, `--size SIZE` | Size of each part in bytes (1 or more). Required. |
-| `FILE...` | One or more files to split. |
-| `-h`, `--help` | Print help. |
+| `filesplit split` | Split files into parts. |
+| `filesplit join` | Join parts into the original file. |
+| `filesplit verify` | Check parts against their checksums without joining them. |
 
-The parts are written next to the original file, which is left as it is.
-Existing files with the same names are overwritten. An empty file has no parts.
-Joining the parts in order gives the original file back:
+`filesplit COMMAND --help` prints the options of a command.
+
+### split
+
+Give one of these to choose how to split:
+
+| Option | Parts |
+| --- | --- |
+| `-s SIZE`, `--size SIZE` | Parts of this size; the last one may be smaller. |
+| `-n NUMBER`, `--number NUMBER` | This number of parts of the same size (`-n 2` halves the file). |
+| `--at POS` | Two parts, split at a position: a size or a percentage (`--at 10M`, `--at 30%`). More positions separated by commas make more parts (`--at 1K,50%`). |
+| `-l LINES`, `--lines LINES` | Parts of this number of lines, for text files. |
+
+A size is a number of bytes with an optional unit, or the name of a medium:
+
+| Size | Bytes |
+| --- | --- |
+| `K`, `M`, `G`, `T` (or `KiB`, `MiB`, ...) | Powers of 1024. |
+| `KB`, `MB`, `GB`, `TB` | Powers of 1000. |
+| `fd` | 1457664, a 1.44 MB floppy disk. |
+| `cd` | 734003200, a 700 MB CD-R. |
+| `dvd`, `bd` | 4700000000 and 25000000000, a single layer DVD or Blu-ray disc. |
+| `fat32` | 4294967295, the largest file FAT32 can hold. |
+
+| Other option | Meaning |
+| --- | --- |
+| `-o DIR`, `--output DIR` | Write the parts to this directory, which is created if needed. The default is next to the file. |
+| `--start NUMBER` | Number of the first part, 0 (default) or 1. |
+| `-c`, `--checksum` | Also write the SHA-256 of the parts and of the file to `data.bin.parts.sha256`, in the format of `sha256sum`. |
+| `--script KIND` | Also write a script that joins the parts where filesplit is not installed: `sh` (`data.bin.join.sh`), `bat` (`data.bin.join.bat`, for Windows) or `all`. |
+| `-r`, `--resume` | Continue an interrupted split. Parts that have the right contents already are kept. |
+| `-f`, `--force` | Replace the files of an earlier split of the same file, and delete the ones no longer needed. |
+| `--dry-run` | Only show the parts that would be created. |
+| `-q`, `--quiet` | Print errors only. |
+
+The original file is left as it is. Existing parts are an error without
+`--force` or `--resume`. The numbers have three digits, or more when there are
+more parts, so that the names always sort in the order of the parts. An empty
+file has no parts, and at most 100000 parts are created.
+
+### join and verify
 
 ```
-$ cat data.bin.* > joined.bin
+$ filesplit split -n 3 -c data.bin
+$ filesplit verify data.bin
+data.bin: OK (2500000 bytes)
+$ filesplit join data.bin -o joined.bin
 ```
 
-With more than 1000 parts the numbers grow to four digits (`.999`, `.1000`), so
-join them in numeric order (`ls -v`) instead.
+Both take any part or the name of the original file, and find the other parts
+by themselves. A missing part is an error, but without checksums a missing last
+part cannot be noticed.
+
+| Option of `join` | Meaning |
+| --- | --- |
+| `-o PATH`, `--output PATH` | File or existing directory to write to. The default is the original name, next to the parts. |
+| `-f`, `--force` | Replace an existing file. |
+| `--no-verify` | Do not check the checksums. They are checked when `data.bin.parts.sha256` exists. |
+| `-q`, `--quiet` | Print errors only. `verify` has it too. |
+
+The parts are plain pieces of the file, so other tools can join them as well:
+
+```
+$ cat data.bin.[0-9]* > joined.bin
+```
+
+### Exit codes
 
 | Exit code | Meaning |
 | --- | --- |
-| 0 | Every file was split. |
-| 1 | One or more files could not be split. The others are still processed. |
+| 0 | Every file was processed. |
+| 1 | One or more files failed. The others are still processed. |
 | 2 | The arguments are not valid. |
+
+### Changes from 0.1.0
+
+- There are commands now. `filesplit -s 1000000 data.bin` still works and means
+  `filesplit split -s 1000000 data.bin`.
+- Existing parts are no longer overwritten without `--force`.
+- With more than 1000 parts, all numbers have four digits or more (`.0000`
+  instead of `.000`). `join` reads the old names too.
 
 ## Development
 
@@ -60,7 +125,7 @@ $ curl -fsSL https://github.com/puy-lang/puy/releases/download/v0.3.0/install.sh
 The script puts `puy` in `~/.puy/bin`. From the repository root:
 
 ```
-$ puy run bin/filesplit.pas -- -s 1000000 data.bin
+$ puy run bin/filesplit.pas -- split -s 1MB data.bin
 $ puy test
 $ puy fmt
 $ puy build
@@ -72,8 +137,13 @@ on x64 Linux).
 | Path | Contents |
 | --- | --- |
 | `bin/filesplit.pas` | The program. |
-| `src/FileSplit/App.pas` | The arguments and the messages (`FileSplit.App`). |
-| `src/FileSplit/Splitter.pas` | The splitting itself (`FileSplit.Splitter`). |
+| `src/FileSplit/App.pas` | The commands, their arguments and the messages. |
+| `src/FileSplit/Sizes.pas` | Reading sizes and positions. |
+| `src/FileSplit/Plans.pas` | The sizes of the parts for each way to split. |
+| `src/FileSplit/Parts.pas` | Naming and finding parts. |
+| `src/FileSplit/Splitter.pas` | Writing the parts. |
+| `src/FileSplit/Joiner.pas` | Joining and verifying them. |
+| `src/FileSplit/Scripts.pas` | The scripts that join the parts. |
 | `tests/` | The tests, run by `puy test`. |
 
 GitHub Actions checks the format, runs the tests and builds the executable on

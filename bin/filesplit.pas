@@ -6,5 +6,6 @@ uses
 
 begin
   // Parse writes the help or the usage errors and ends the program by itself
-  ExitCode := RunFileSplit(TCommandLine.Parse<TFileSplitArgs>);
+  var Command := TCommandLine.Parse<TFileSplitCommand>(WithDefaultCommand(TCommandLine.Arguments));
+  ExitCode := Command.Run;
 end.

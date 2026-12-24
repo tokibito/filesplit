@@ -34,6 +34,14 @@ jobs:
       - name: run executable
         run: |
           head -c 2500000 /dev/urandom > "$RUNNER_TEMP/sample.bin"
-          dist/linux-x64/filesplit -s 1200000 "$RUNNER_TEMP/sample.bin"
-          test "$(ls "$RUNNER_TEMP"/sample.bin.* | wc -l)" -eq 3
-          cat "$RUNNER_TEMP"/sample.bin.* | cmp - "$RUNNER_TEMP/sample.bin"
+          cd "$RUNNER_TEMP"
+          filesplit="$GITHUB_WORKSPACE/dist/linux-x64/filesplit"
+          "$filesplit" -s 1200000 sample.bin
+          test "$(ls sample.bin.* | wc -l)" -eq 3
+          cat sample.bin.* | cmp - sample.bin
+          "$filesplit" split -n 4 --checksum --script sh -o parts sample.bin
+          (cd parts && sha256sum --check --ignore-missing sample.bin.parts.sha256)
+          "$filesplit" join parts/sample.bin -o joined.bin
+          cmp joined.bin sample.bin
+          sh parts/sample.bin.join.sh
+          cmp parts/sample.bin sample.bin
