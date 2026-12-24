@@ -27,7 +27,7 @@ jobs:
           puy fmt --check
       - name: run tests
         run: |
-          puy test --junit test-results.xml
+          puy test
       - name: build
         run: |
           puy build
@@ -37,16 +37,3 @@ jobs:
           dist/linux-x64/filesplit -s 1200000 "$RUNNER_TEMP/sample.bin"
           test "$(ls "$RUNNER_TEMP"/sample.bin.* | wc -l)" -eq 3
           cat "$RUNNER_TEMP"/sample.bin.* | cmp - "$RUNNER_TEMP/sample.bin"
-      - name: upload test results
-        if: always()
-        uses: actions/upload-artifact@v7
-        with:
-          name: test-results-puy
-          path: test-results.xml
-          if-no-files-found: error
-      - name: upload executable
-        uses: actions/upload-artifact@v7
-        with:
-          name: filesplit-linux-x64
-          path: dist/linux-x64/filesplit
-          if-no-files-found: error
