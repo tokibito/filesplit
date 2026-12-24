@@ -1,0 +1,52 @@
+name: Puy
+
+on:
+  - push
+
+jobs:
+  puy:
+    name: Puy (Linux)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Install Puy
+        # bash (not the default `bash -e`) also sets pipefail, so a failed download fails the step
+        shell: bash
+        env:
+          # Keep in step with `toolchain` in puy.toml
+          PUY_VERSION: 0.2.0
+        run: |
+          curl -fsSL "https://github.com/puy-lang/puy/releases/download/v${PUY_VERSION}/install.sh" | sh
+          echo "$HOME/.puy/bin" >> "$GITHUB_PATH"
+      - name: Show Puy version
+        run: |
+          puy --version
+      - name: check format
+        run: |
+          puy fmt --check
+      - name: run tests
+        run: |
+          puy test --junit test-results.xml
+      - name: build
+        run: |
+          puy build
+      - name: run executable
+        run: |
+          head -c 2500000 /dev/urandom > "$RUNNER_TEMP/sample.bin"
+          dist/linux-x64/filesplit -s 1200000 "$RUNNER_TEMP/sample.bin"
+          test "$(ls "$RUNNER_TEMP"/sample.bin.* | wc -l)" -eq 3
+          cat "$RUNNER_TEMP"/sample.bin.* | cmp - "$RUNNER_TEMP/sample.bin"
+      - name: upload test results
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: test-results-puy
+          path: test-results.xml
+          if-no-files-found: error
+      - name: upload executable
+        uses: actions/upload-artifact@v7
+        with:
+          name: filesplit-linux-x64
+          path: dist/linux-x64/filesplit
+          if-no-files-found: error
