@@ -12,7 +12,7 @@ type
   TVerifyCommand = class;
 
   [Help('Split files into numbered parts and join them again.')]
-  [Version('0.2.0')]
+  [Version('0.2.1')]
   [SerialSubtypes(TSplitCommand, TJoinCommand, TVerifyCommand)]
   TFileSplitCommand = class(TRefObject)
   public
