@@ -115,11 +115,11 @@ $ cat data.bin.[0-9]* > joined.bin
 
 ## Development
 
-Install Puy 0.3.0, the version pinned by `toolchain` in `puy.toml` and
+Install Puy 0.4.0, the version pinned by `toolchain` in `puy.toml` and
 `PUY_VERSION` in `puy.yml` and `release.yml`:
 
 ```
-$ curl -fsSL https://github.com/puy-lang/puy/releases/download/v0.3.0/install.sh | sh
+$ curl -fsSL https://github.com/puy-lang/puy/releases/download/v0.4.0/install.sh | sh
 ```
 
 The script puts `puy` in `~/.puy/bin`. From the repository root:
